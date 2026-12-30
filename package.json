@@ -4,20 +4,33 @@
   "version": "0.0.0",
   "license": "BSD-3-Clause",
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "dependencies": {
-    "@devvit/public-api": "0.11.18",
-    "devvit": "0.11.18"
+    "@devvit/web": "0.15.9",
+    "@hono/node-server": "2.2.0",
+    "hono": "5.0.7"
   },
   "devDependencies": {
-    "@devvit/tsconfig": "0.11.18",
-    "typescript": "5.8.3"
+    "@devvit/start": "0.15.9",
+    "@devvit/test": "0.15.9",
+    "@types/node": "^22.0.0",
+    "devvit": "0.15.9",
+    "typescript": "5.8.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
   },
   "scripts": {
+    "build": "vite build",
+    "dev": "devvit playtest",
+    "playtest": "devvit playtest",
+    "test": "vitest run",
+    "type-check": "tsc --noEmit",
     "upload-major": "devvit upload --bump major",
     "upload-minor": "devvit upload --bump minor",
     "upload-patch": "devvit upload --bump patch",
     "upload-pre": "devvit upload --bump prerelease",
-    "update-devvit": "npm i devvit @devvit/cli",
-    "playtest": "devvit playtest Lil_SpazJoekp"
+    "update-devvit": "npm install devvit@latest && devvit update app"
   }
 }

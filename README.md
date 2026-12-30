@@ -59,7 +59,21 @@ will only remove items that match **ALL** selected criteria. You can filter by:
 If you have any feedback or suggestions for Modqueue Nuke, file a bug report or feature request on
 the [GitHub page](https://github.com/LilSpazJoekp/Modqueue-Nuke).
 
+## Development
+
+Modqueue Nuke is a [Devvit Web](https://developers.reddit.com/docs/capabilities/devvit-web/devvit_web_overview) app. The
+menu item, forms, settings, and permissions are declared in `devvit.json`, and their endpoints are in `src/server`.
+
+- `npm run dev`: Build and playtest the app on Reddit.
+- `npm test`: Run the tests.
+- `npm run type-check`: Check types.
+
 ## Changes
+
+### 1.4.0
+
+- Migrated to Devvit Web.
+- The results of a nuke are now shown in a single message.
 
 ### 1.3.3
 
