@@ -61,6 +61,14 @@ the [GitHub page](https://github.com/LilSpazJoekp/Modqueue-Nuke).
 
 ## Changes
 
+### 1.4.0
+
+- Migrated to Devvit Web.
+- The results of a nuke are now shown in a single message.
+- Made scanning the modqueue faster.
+- Scans that would take too long now stop early and offer to nuke the items found so far.
+- Added icon for the app.
+
 ### 1.3.3
 
 - Fixed a bug where minimum age was not being correctly checked when scanning the modqueue.
