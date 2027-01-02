@@ -17,6 +17,9 @@ will only remove items that match **ALL** selected criteria. You can filter by:
 - **Minimum Age**: Minimum age of the item in hours. Items older than this will be removed.
 - **Minimum Reports**: Minimum number of reports on the item. Items with greater than or equal to this number of reports
   will be removed.
+- **Author**: Usernames of the authors whose items will be removed. Items by anyone else will not be removed. Usernames
+  must match in full, are case-insensitive, and can be entered with or without `u/` or `/u/`.
+    - Each username you want to match must be on a separate line.
 - **Title and Body Keyword/Phrase Filter**: Keywords to search for in the item's title or body. Items that contain any
   of these keywords will be removed. Keywords are case-insensitive.
     - **Use Regex?**: If enabled, interpret the text in "Keywords and/or Phrases" as Regular Expression. For
@@ -86,6 +89,7 @@ the [GitHub page](https://github.com/LilSpazJoekp/Modqueue-Nuke).
 - Made scanning the modqueue faster.
 - Scans that would take too long now stop early and offer to nuke the items found so far.
 - Added icon for the app.
+- Added the ability to filter items by author.
 - Added the Modqueue Nuke Panel (Beta), which opens from the subreddit context menu:
     - Scans the whole modqueue, and can continue a scan that was interrupted.
     - Scans can be saved to nuke later, or edited and run again.

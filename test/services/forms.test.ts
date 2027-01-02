@@ -10,6 +10,7 @@ function getFieldNames(fields: readonly FormField[]): string[] {
 describe("forms", () => {
     it("asks for every value the scan uses", () => {
         expect(getFieldNames(controlPanelForm.fields).sort()).toEqual([
+            "authors",
             "checkAge",
             "checkReports",
             "checkScore",

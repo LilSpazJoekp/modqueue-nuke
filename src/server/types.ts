@@ -14,6 +14,7 @@ export type ControlPanelValues = {
     minAge?: number;
     checkReports?: boolean;
     minReports?: number;
+    authors?: string;
     useRegex?: boolean;
     keywords?: string;
     reportUseRegex?: boolean;
