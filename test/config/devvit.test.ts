@@ -15,8 +15,9 @@ describe("devvit configuration", () => {
         const endpoints = [
             ...config.menu.items.map((item: { endpoint: string }) => item.endpoint),
             ...Object.values(config.forms),
+            ...Object.values(config.triggers),
         ];
-        const routes = createApp().routes.map(({path}) => path);
+        const routes = createApp().routes.map(({path}) => path).filter((path) => !path.startsWith("/api/"));
 
         expect(routes.sort()).toEqual(endpoints.sort());
     });
@@ -35,6 +36,10 @@ describe("devvit configuration", () => {
         for (const script of Object.values<string>(config.scripts)) {
             expect(packageJson.scripts).toHaveProperty([script.replace("npm run ", "")]);
         }
+        for (const {entry} of Object.values<{entry: string}>(config.post.entrypoints)) {
+            expect(packageJson.scripts["build:client"]).toContain(`src/client/${entry}`);
+        }
+        expect(packageJson.scripts["build:client"]).toContain(`--outdir=${config.post.dir}`);
         expect(packageJson.scripts["build:server"]).toContain(
             `--outfile=${config.server.dir}/${config.server.entry}`,
         );

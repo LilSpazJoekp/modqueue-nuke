@@ -6,12 +6,12 @@ const {context} = vi.hoisted(() => ({
 vi.mock("@devvit/web/server", () => ({context}));
 vi.mock("../../src/server/services/modqueue.js", () => ({scanModqueue: vi.fn()}));
 vi.mock("../../src/server/services/permissions.js", () => ({canNuke: vi.fn()}));
-vi.mock("../../src/server/services/storedMatches.js", () => ({storeMatches: vi.fn()}));
+vi.mock("../../src/server/services/storedMatches.js", () => ({storeScan: vi.fn()}));
 
 import {handleScanForm} from "../../src/server/handlers/scan.js";
 import {scanModqueue} from "../../src/server/services/modqueue.js";
 import {canNuke} from "../../src/server/services/permissions.js";
-import {storeMatches} from "../../src/server/services/storedMatches.js";
+import {storeScan} from "../../src/server/services/storedMatches.js";
 import type {ControlPanelValues} from "../../src/server/types.js";
 import {makeComment, makePost} from "../helpers/items.js";
 
@@ -57,6 +57,15 @@ describe("scan form", () => {
         expect(scanModqueue).not.toHaveBeenCalled();
     });
 
+    it("does not scan when approved items are to be both ignored and re-approved", async () => {
+        const both = {...values, ignorePreviouslyApproved: true, reapprovePreviouslyApproved: true};
+
+        await expect(handleScanForm(both)).resolves.toEqual(toast(
+            "Choose either 'Ignore Previously Approved Items' or 'Re-Approve Previously Approved Items', not both.",
+        ));
+        expect(scanModqueue).not.toHaveBeenCalled();
+    });
+
     it.each([
         {scan: "is still running", mockScan: () => new Promise<never>(() => {})},
         {scan: "found items", mockScan: async () => foundItem},
@@ -66,7 +75,7 @@ describe("scan form", () => {
         vi.mocked(scanModqueue).mockImplementation(mockScan);
 
         await expect(handleScanForm(values)).resolves.toEqual(notPermitted);
-        expect(storeMatches).not.toHaveBeenCalled();
+        expect(storeScan).not.toHaveBeenCalled();
         expect(vi.mocked(scanModqueue).mock.calls[0]?.[3].aborted).toBe(true);
     });
 
@@ -78,7 +87,7 @@ describe("scan form", () => {
         const response = handleScanForm(values);
         await vi.waitFor(() => expect(scanModqueue).toHaveBeenCalled());
         await new Promise((resolve) => setImmediate(resolve));
-        expect(storeMatches).not.toHaveBeenCalled();
+        expect(storeScan).not.toHaveBeenCalled();
 
         permission.resolve(true);
         expect(await response).toHaveProperty("showForm.name", "confirmNuke");
@@ -94,7 +103,7 @@ describe("scan form", () => {
 
         const response = handleScanForm(values);
         await vi.advanceTimersByTimeAsync(24_999);
-        expect(storeMatches).not.toHaveBeenCalled();
+        expect(storeScan).not.toHaveBeenCalled();
         await vi.advanceTimersByTimeAsync(1);
 
         expect(await response).toMatchObject({
@@ -118,7 +127,7 @@ describe("scan form", () => {
         await expect(handleScanForm(values)).resolves.toEqual(
             toast("Checked 5 items in the modqueue. No items found to nuke"),
         );
-        expect(storeMatches).not.toHaveBeenCalled();
+        expect(storeScan).not.toHaveBeenCalled();
     });
 
     it("stores the matches and asks for confirmation", async () => {
@@ -128,7 +137,14 @@ describe("scan form", () => {
         const response = await handleScanForm(values);
 
         expect(scanModqueue).toHaveBeenCalledExactlyOnceWith("test", "all", values, expect.any(AbortSignal));
-        expect(storeMatches).toHaveBeenCalledExactlyOnceWith("t2_mod", matches);
+        expect(storeScan).toHaveBeenCalledExactlyOnceWith("t2_mod", {
+            checkedCount: 5,
+            values,
+            matches: {
+                t3_post1: {actions: ["Remove"], author: "alice", approvedAt: 0},
+                t1_comment1: {actions: ["Remove"], author: "alice", approvedAt: 0, postId: "t3_post1"},
+            },
+        });
         expect(response).toEqual({
             showToast: "Checked 5 items in the modqueue",
             showForm: {
@@ -156,10 +172,10 @@ describe("scan form", () => {
 
     it.each([
         {step: "scanning", mock: scanModqueue},
-        {step: "storing the matches", mock: storeMatches},
+        {step: "storing the matches", mock: storeScan},
     ])("shows an error when $step fails", async ({mock}) => {
         vi.mocked(scanModqueue).mockResolvedValue(foundItem);
-        vi.mocked(mock as typeof storeMatches).mockRejectedValue(new Error("unavailable"));
+        vi.mocked(mock as typeof storeScan).mockRejectedValue(new Error("unavailable"));
 
         await expect(handleScanForm(values)).resolves.toEqual(toast("An error occurred scanning the modqueue"));
     });

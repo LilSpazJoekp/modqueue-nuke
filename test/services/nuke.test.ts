@@ -6,9 +6,16 @@ vi.mock("@devvit/web/server", () => ({
 }));
 
 import {reddit, settings} from "@devvit/web/server";
-import {nukeItems} from "../../src/server/services/nuke.js";
+import {countOutcomes, nukeItems} from "../../src/server/services/nuke.js";
+import type {Matches, NukeAction, RedditItemId} from "../../src/server/types.js";
 
 const none = {postCount: 0, commentCount: 0, failedCount: 0};
+
+function makeMatches(actions: Record<RedditItemId, NukeAction[]>): Matches {
+    return Object.fromEntries(Object.entries(actions).map(
+        ([id, itemActions]) => [id, {actions: itemActions, author: "alice", approvedAt: 0}],
+    ));
+}
 
 describe("nuke", () => {
     beforeEach(() => {
@@ -21,7 +28,7 @@ describe("nuke", () => {
     afterEach(() => vi.restoreAllMocks());
 
     it("does nothing without items", async () => {
-        await expect(nukeItems({Remove: [], Approve: [], IgnoreReports: []})).resolves.toEqual({
+        expect(countOutcomes(await nukeItems({}))).toEqual({
             Remove: none, Approve: none, IgnoreReports: none,
         });
         expect(reddit.remove).not.toHaveBeenCalled();
@@ -34,9 +41,10 @@ describe("nuke", () => {
         vi.mocked(reddit.getPostById).mockResolvedValue({ignoreReports: ignorePostReports} as never);
         vi.mocked(reddit.getCommentById).mockResolvedValue({ignoreReports: ignoreCommentReports} as never);
 
-        const results = await nukeItems({
-            Remove: ["t3_a", "t1_b", "t1_c"], Approve: ["t3_d"], IgnoreReports: ["t3_d", "t1_e"],
-        });
+        const results = countOutcomes(await nukeItems(makeMatches({
+            t3_a: ["Remove"], t1_b: ["Remove"], t1_c: ["Remove"],
+            t3_d: ["Approve", "IgnoreReports"], t1_e: ["IgnoreReports"],
+        })));
 
         expect(results).toEqual({
             Remove: {postCount: 1, commentCount: 2, failedCount: 0},
@@ -53,7 +61,7 @@ describe("nuke", () => {
     it("retries an item that fails", async () => {
         vi.mocked(reddit.remove).mockRejectedValueOnce(new Error("rate limited"));
 
-        const {Remove} = await nukeItems({Remove: ["t1_flaky"], Approve: [], IgnoreReports: []});
+        const {Remove} = countOutcomes(await nukeItems(makeMatches({t1_flaky: ["Remove"]})));
 
         expect(Remove).toEqual({postCount: 0, commentCount: 1, failedCount: 0});
         expect(reddit.remove).toHaveBeenCalledTimes(2);
@@ -71,9 +79,10 @@ describe("nuke", () => {
             }
         });
 
-        const {Remove} = await nukeItems({Remove: ["t1_broken", "t3_a"], Approve: [], IgnoreReports: []});
+        const outcomes = await nukeItems(makeMatches({t1_broken: ["Remove"], t3_a: ["Remove"]}));
 
-        expect(Remove).toEqual({postCount: 1, commentCount: 0, failedCount: 1});
+        expect(outcomes.t1_broken).toEqual({done: [], failed: ["Remove"]});
+        expect(countOutcomes(outcomes).Remove).toEqual({postCount: 1, commentCount: 0, failedCount: 1});
         expect(vi.mocked(reddit.remove).mock.calls.filter(([id]) => id === "t1_broken")).toHaveLength(attempts);
     });
 });

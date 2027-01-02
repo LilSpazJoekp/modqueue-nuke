@@ -35,12 +35,30 @@ will only remove items that match **ALL** selected criteria. You can filter by:
 - **Ignore Visible Items**: If enabled, items that are visible to users will not be removed. (i.e., not filtered by
   u/AutoModerator or removed by Reddit's spam filters).
 - **Ignore Previously Approved Items**: If enabled, items that have been previously approved by a moderator will not be
-  removed.
+  removed. Can't be combined with "Re-Approve Previously Approved Items".
 - **Re-Approve Previously Approved Items**: If enabled, items that have been previously approved by a moderator will be
-  re-approved instead.
+  re-approved instead. Can't be combined with "Ignore Previously Approved Items".
 - **Modqueue Scan Limit**: The maximum number of items to scan in the modqueue. The default is 0. Set to 0 to scan as
   many items as possible. This applies to both posts and comments. As of 2025-07-15, iOS has a stricter timout so it is
   recommended to set this to 500 or less to avoid issues on iOS.
+
+### Panel
+
+"Modqueue Nuke Panel (Beta)" in the subreddit context menu opens a panel with the same criteria, and more room to work:
+
+- **Scans the whole modqueue**: The panel scans in short steps, so it isn't cut off on a big modqueue. Keep the panel
+  open while it's scanning. If you close it or lose connection, you can continue the scan from where it stopped.
+- **Editable filters**: Change the criteria of a scan and scan again, without filling them in from the start.
+- **Saved scans**: Save a scan to nuke it later, or to let another moderator do it. Items that a moderator approves in
+  the meantime are skipped. Scans that aren't saved are deleted after a day.
+- **Nuke history**: Every nuke, including the ones from "Nuke Modqueue", with what it did, the criteria it used, the
+  authors of the removed items, and the posts that the removed comments were on.
+- **Analytics**: Removed comments and posts over time, combined or by moderator, and searchable lists of the authors,
+  posts, and moderators with the most removed items.
+
+The panel is a post that Modqueue Nuke creates and removes right away when it's installed or updated, so it's only
+visible to moderators. Leave it removed. If it's approved, it will be removed again the next time the panel is opened
+from the menu. Only moderators with the `posts` permission can use the panel, even with a link to the post.
 
 ## Known Issues
 
@@ -68,6 +86,16 @@ the [GitHub page](https://github.com/LilSpazJoekp/Modqueue-Nuke).
 - Made scanning the modqueue faster.
 - Scans that would take too long now stop early and offer to nuke the items found so far.
 - Added icon for the app.
+- Added the Modqueue Nuke Panel (Beta), which opens from the subreddit context menu:
+    - Scans the whole modqueue, and can continue a scan that was interrupted.
+    - Scans can be saved to nuke later, or edited and run again.
+    - Nuke history, with the authors and parent posts of the removed items for each nuke.
+    - Analytics, with a graph of removed comments and posts that can be split by moderator, and searchable lists of
+      authors and posts.
+- Added usage events for the panel through Devvit Journeys, such as starting a scan or finishing a nuke. Modqueue Nuke
+  doesn't include the criteria or the items in them.
+- The form no longer nukes the same scan twice.
+- "Ignore Previously Approved Items" and "Re-Approve Previously Approved Items" can no longer both be enabled.
 
 ### 1.3.3
 

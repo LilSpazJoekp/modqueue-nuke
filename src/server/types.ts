@@ -46,3 +46,24 @@ export type ActionResult = {
     failedCount: number;
     postCount: number;
 };
+
+export type ItemMatch = {
+    /** What a nuke would do to the item. */
+    actions: NukeAction[];
+    author: string;
+    /** When the item was approved as of the scan, in seconds, or 0. */
+    approvedAt: number;
+    /** The post a comment is on. */
+    postId?: Post["id"];
+};
+
+/** The items a scan matched, by ID. */
+export type Matches = Record<RedditItemId, ItemMatch>;
+
+export type ItemOutcome = {
+    done: NukeAction[];
+    failed: NukeAction[];
+};
+
+/** What a nuke did to each item, by ID. An item it skipped has nothing done or failed. */
+export type Outcomes = Record<RedditItemId, ItemOutcome>;

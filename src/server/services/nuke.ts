@@ -1,59 +1,66 @@
 import {reddit} from "@devvit/web/server";
 
 import {DEFAULT_RETRY_LIMIT} from "../constants.js";
-import type {ActionResult, ByNukeAction, RedditItemId} from "../types.js";
+import type {ActionResult, ByNukeAction, Matches, NukeAction, Outcomes, RedditItemId} from "../types.js";
 import {isPostId} from "../utils/redditIds.js";
 import {getNumberSetting} from "../utils/settings.js";
+import {matchEntries} from "./matches.js";
 
-type ItemAction = {
-    action: (id: RedditItemId) => Promise<void>;
-    actionName: string;
-    ids: RedditItemId[];
+const ACTIONS: ByNukeAction<{run: (id: RedditItemId) => Promise<void>; name: string}> = {
+    Remove: {run: (id) => reddit.remove(id, false), name: "removing"},
+    Approve: {run: (id) => reddit.approve(id), name: "re-approving"},
+    IgnoreReports: {run: ignoreReports, name: "ignoring reports on"},
 };
 
-export async function nukeItems(ids: ByNukeAction<RedditItemId[]>): Promise<ByNukeAction<ActionResult>> {
+/** Takes each item's actions, retrying the ones that fail. */
+export async function nukeItems(matches: Matches): Promise<Outcomes> {
     const retryLimit = await getNumberSetting("retryLimit") || DEFAULT_RETRY_LIMIT;
-    console.log(`Nuking ${ids.Remove.length + ids.Approve.length + ids.IgnoreReports.length} items...`);
+    const entries = matchEntries(matches);
+    console.log(`Nuking ${entries.length} items...`);
 
-    const [Remove, Approve, IgnoreReports] = await Promise.all([
-        actionItems({
-            action: (id) => reddit.remove(id, false),
-            actionName: "removing",
-            ids: ids.Remove,
-        }, retryLimit),
-        actionItems({
-            action: (id) => reddit.approve(id),
-            actionName: "re-approving",
-            ids: ids.Approve,
-        }, retryLimit),
-        actionItems({
-            action: ignoreReports,
-            actionName: "ignoring reports on",
-            ids: ids.IgnoreReports,
-        }, retryLimit),
-    ]);
-    return {Remove, Approve, IgnoreReports};
+    const outcomes: Outcomes = {};
+    await Promise.all(entries.map(async ([id, {actions}]) => {
+        const succeeded = await Promise.all(actions.map((action) => takeAction(action, id, retryLimit)));
+        outcomes[id] = {
+            done: actions.filter((_, index) => succeeded[index]),
+            failed: actions.filter((_, index) => !succeeded[index]),
+        };
+    }));
+    return outcomes;
 }
 
-async function actionItems({action, actionName, ids}: ItemAction, retryLimit: number): Promise<ActionResult> {
-    const result: ActionResult = {postCount: 0, commentCount: 0, failedCount: 0};
-    await Promise.all(ids.map(async (id) => {
-        for (let attempt = 1; attempt <= retryLimit; attempt += 1) {
-            try {
-                await action(id);
-                if (isPostId(id)) {
-                    result.postCount += 1;
-                } else {
-                    result.commentCount += 1;
-                }
-                return;
-            } catch (err) {
-                console.error(`Error while ${actionName} ${id} (attempt ${attempt}/${retryLimit})`, err);
-            }
+export function countOutcomes(outcomes: Outcomes): ByNukeAction<ActionResult> {
+    const results = noResults();
+    for (const [id, {done, failed}] of Object.entries(outcomes)) {
+        for (const action of done) {
+            results[action][isPostId(id) ? "postCount" : "commentCount"] += 1;
         }
-        result.failedCount += 1;
-    }));
-    return result;
+        for (const action of failed) {
+            results[action].failedCount += 1;
+        }
+    }
+    return results;
+}
+
+export function noResults(): ByNukeAction<ActionResult> {
+    return {
+        Remove: {postCount: 0, commentCount: 0, failedCount: 0},
+        Approve: {postCount: 0, commentCount: 0, failedCount: 0},
+        IgnoreReports: {postCount: 0, commentCount: 0, failedCount: 0},
+    };
+}
+
+async function takeAction(action: NukeAction, id: RedditItemId, retryLimit: number) {
+    const {run, name} = ACTIONS[action];
+    for (let attempt = 1; attempt <= retryLimit; attempt += 1) {
+        try {
+            await run(id);
+            return true;
+        } catch (err) {
+            console.error(`Error while ${name} ${id} (attempt ${attempt}/${retryLimit})`, err);
+        }
+    }
+    return false;
 }
 
 async function ignoreReports(id: RedditItemId) {

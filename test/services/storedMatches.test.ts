@@ -1,50 +1,29 @@
 import {beforeEach, describe, expect, it, vi} from "vitest";
 
-vi.mock("@devvit/web/server", () => ({redis: {get: vi.fn(), set: vi.fn()}}));
+vi.mock("@devvit/web/server", async () => ({redis: (await import("../helpers/redis.js")).makeRedis()}));
 
 import {redis} from "@devvit/web/server";
-import {getStoredMatches, storeMatches} from "../../src/server/services/storedMatches.js";
-import {makeComment, makePost} from "../helpers/items.js";
+import {storeScan, takeStoredScan} from "../../src/server/services/storedMatches.js";
+import type {StoredScan} from "../../src/server/services/storedMatches.js";
 
-let stored: Map<string, string>;
+function makeScan(checkedCount: number): StoredScan {
+    return {checkedCount, values: {}, matches: {t3_a: {actions: ["Remove"], author: "alice", approvedAt: 0}}};
+}
 
-describe("stored matches", () => {
-    beforeEach(() => {
-        stored = new Map();
-        vi.mocked(redis.get).mockImplementation(async (key) => stored.get(key));
-        vi.mocked(redis.set).mockImplementation(async (key, value) => {
-            stored.set(key, value);
-            return "OK";
-        });
-    });
+describe("stored scan", () => {
+    beforeEach(() => (redis as unknown as { clear: () => void }).clear());
 
-    it("returns the IDs that were stored for the moderator", async () => {
-        await storeMatches("t2_mod", {
-            Remove: [makePost(), makeComment()], Approve: [makePost({id: "t3_ok"})], IgnoreReports: [],
-        });
+    it("returns the moderator's last scan once", async () => {
+        await storeScan("t2_mod", makeScan(1));
+        await storeScan("t2_mod", makeScan(2));
 
-        expect(Object.fromEntries(stored)).toEqual({
-            t2_mod_itemsToRemove: "t3_post1,t1_comment1",
-            t2_mod_itemsToApprove: "t3_ok",
-            t2_mod_itemsToIgnoreReports: "",
-        });
-        await expect(getStoredMatches("t2_mod")).resolves.toEqual({
-            Remove: ["t3_post1", "t1_comment1"], Approve: ["t3_ok"], IgnoreReports: [],
-        });
-    });
-
-    it("replaces the previous scan", async () => {
-        await storeMatches("t2_mod", {Remove: [makePost()], Approve: [makePost()], IgnoreReports: [makePost()]});
-        await storeMatches("t2_mod", {Remove: [makeComment()], Approve: [], IgnoreReports: []});
-
-        await expect(getStoredMatches("t2_mod")).resolves.toEqual({
-            Remove: ["t1_comment1"], Approve: [], IgnoreReports: [],
-        });
+        await expect(takeStoredScan("t2_mod")).resolves.toEqual(makeScan(2));
+        await expect(takeStoredScan("t2_mod")).resolves.toBeUndefined();
     });
 
     it("keeps moderators' scans separate", async () => {
-        await storeMatches("t2_mod", {Remove: [makePost()], Approve: [], IgnoreReports: []});
+        await storeScan("t2_mod", makeScan(1));
 
-        await expect(getStoredMatches("t2_other")).resolves.toEqual({Remove: [], Approve: [], IgnoreReports: []});
+        await expect(takeStoredScan("t2_other")).resolves.toBeUndefined();
     });
 });

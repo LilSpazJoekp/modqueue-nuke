@@ -1,0 +1,137 @@
+:root {
+    color-scheme: light dark;
+    --surface: #ffffff;
+    --selected: #eef1f3;
+    --text: #191c1e;
+    --muted: #5c6569;
+    --line: #d9dee1;
+    --field: #82898d;
+    --bar: #2f8f46;
+    --raised: #f6f8f7;
+    /* From the app's icon. */
+    --navy: #0b1020;
+    --green: #75d377;
+    --hazard: repeating-linear-gradient(-45deg, #f9be1a 0 10px, #373737 10px 20px);
+    --danger: #b3261e;
+    --on-danger: #ffffff;
+    --danger-text: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --surface: #0e1113;
+        --selected: #1e2427;
+        --text: #e9edef;
+        --muted: #9aa5aa;
+        --line: #2c3337;
+        --field: #6b767b;
+        --bar: #75d377;
+        --raised: #161b1e;
+        --danger: #c4372d;
+        --danger-text: #ff8a80;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--text);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+h1, h2, p, ul, ol, dl, dd, fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+h1 {
+    font-size: 20px;
+    line-height: 1.3;
+}
+
+h2 {
+    font-size: 15px;
+}
+
+button, input, select, textarea {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--field);
+    border-radius: 8px;
+    background: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 120ms, filter 120ms;
+}
+
+button:hover {
+    background: var(--selected);
+}
+
+button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+button.strong {
+    border-color: var(--green);
+    background: var(--green);
+    color: var(--navy);
+}
+
+button.danger {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: var(--on-danger);
+}
+
+button.strong:hover {
+    background: var(--green);
+    filter: brightness(0.94);
+}
+
+button.danger:hover {
+    background: var(--danger);
+    filter: brightness(1.12);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+}
+
+.icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--navy) url("../../assets/modqueue-nuke.svg") center / cover;
+}
+
+:focus-visible {
+    outline: 2px solid var(--bar);
+    outline-offset: 2px;
+}
+
+.muted {
+    color: var(--muted);
+}
+
+.error {
+    color: var(--danger-text);
+}
