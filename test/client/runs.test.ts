@@ -58,6 +58,11 @@ it("only describes the filters that had an effect", () => {
     })).toEqual([["Item Type", "Posts"], ["Maximum Score", "0"], ["Ignore Sticky Posts", "On"]]);
 });
 
+it("describes the author filter unless it's blank", () => {
+    expect(describeFilters({authors: "spammer\nu/another"})).toContainEqual(["Authors", "spammer\nu/another"]);
+    expect(describeFilters({}).map(([label]) => label)).not.toContain("Authors");
+});
+
 const now = new Date(2026, 11, 31, 12);
 
 function makeNuke(date: Date, createdBy = "a_mod", postCount = 1, commentCount = 1) {

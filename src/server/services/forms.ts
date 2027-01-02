@@ -90,6 +90,20 @@ export const controlPanelForm: Form = {
                 },
                 {
                     type: "group",
+                    label: "Author",
+                    helpText: "If specified, only items by these users will be removed. One username per line, with or without 'u/'.",
+                    fields: [
+                        {
+                            type: "paragraph",
+                            name: "authors",
+                            label: "Authors",
+                            required: false,
+                            helpText: "Must be the full username. Case-insensitive.",
+                        },
+                    ],
+                },
+                {
+                    type: "group",
                     label: "Title and Body Keyword/Phrase Filter",
                     helpText: "If specified, only items with the specified keywords/phrases in the item's title or body will be removed.",
                     fields: [

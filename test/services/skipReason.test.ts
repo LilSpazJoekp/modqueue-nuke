@@ -34,6 +34,10 @@ describe("skip reasons", () => {
         ],
         ["sticky", {ignoreSticky: true}, {}, {isStickied: () => true}, "it is stickied"],
         [
+            "author", {authors: "someone\nu/Spammer"}, {authorName: "spammer"}, {authorName: "spammer2"},
+            "the author isn't one of the specified authors",
+        ],
+        [
             "title keyword", {keywords: "foo\nBAR"}, {title: "a bar"}, {title: "baz"},
             "the title/body doesn't contain the specified keywords",
         ],
@@ -82,6 +86,10 @@ describe("skip reasons", () => {
         );
     });
 
+    it("ignores a blank author filter", () => {
+        expect(getSkipReason(makePost(), {authors: ""}, [])).toBeUndefined();
+    });
+
     it("requires every filter to match", () => {
         const values = {checkScore: true, maxScore: 5, keywords: "spam"};
 
@@ -95,6 +103,7 @@ describe("skip reasons", () => {
         {checkAge: true},
         {checkReports: true},
         {checkAge: true, minAge: null},
+        {authors: "\n"},
     ])("matches nothing when an enabled filter has no value: %j", (values) => {
         const item = makePost({score: -5, numberOfReports: 9, createdAt: twoHoursAgo});
 

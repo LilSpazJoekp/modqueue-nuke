@@ -1,5 +1,6 @@
 import type {ControlPanelValues, RedditItem} from "../types.js";
 import {formatAge} from "../utils/age.js";
+import {matchesAuthors} from "../utils/authors.js";
 import {getReportCount, isPostItem, isVisible} from "../utils/items.js";
 import {matchesKeywords} from "../utils/keywords.js";
 import {formatDetails} from "../utils/text.js";
@@ -29,6 +30,9 @@ export function getSkipReason(
     }
     if (values.ignoreSticky && item.isStickied()) {
         return "it is stickied";
+    }
+    if (values.authors && !matchesAuthors(values.authors, item.authorName)) {
+        return "the author isn't one of the specified authors";
     }
     if (values.keywords) {
         const body = item.body ?? "";
