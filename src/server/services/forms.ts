@@ -154,7 +154,7 @@ export const controlPanelForm: Form = {
                     type: "boolean",
                     name: "ignorePreviouslyApproved",
                     label: "Ignore Previously Approved Items",
-                    helpText: "If enabled, items that have been previously approved by a moderator will be ignored.",
+                    helpText: "If enabled, items that have been previously approved by a moderator will be ignored. Can't be combined with 'Re-Approve Previously Approved Items'.",
                 },
             ],
         },
@@ -162,7 +162,7 @@ export const controlPanelForm: Form = {
             type: "boolean",
             name: "reapprovePreviouslyApproved",
             label: "Re-Approve Previously Approved Items",
-            helpText: "Implies 'Ignore Previously Approved Items'. If enabled, items that have been previously approved by a moderator will be ignored.",
+            helpText: "If enabled, items that have been previously approved by a moderator will be re-approved instead of removed. Can't be combined with 'Ignore Previously Approved Items'.",
         },
         {
             type: "boolean",

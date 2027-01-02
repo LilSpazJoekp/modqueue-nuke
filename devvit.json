@@ -8,11 +8,24 @@
   "marketingAssets": {
     "icon": "assets/modqueue-nuke.png"
   },
+  "post": {
+    "dir": "dist/client",
+    "entrypoints": {
+      "default": {
+        "entry": "inline.html",
+        "height": "regular"
+      },
+      "panel": {
+        "entry": "panel.html"
+      }
+    }
+  },
   "server": {
     "dir": "dist/server",
     "entry": "index.cjs"
   },
   "permissions": {
+    "journeys": true,
     "reddit": true,
     "redis": true
   },
@@ -24,12 +37,23 @@
         "forUserType": "moderator",
         "location": "subreddit",
         "endpoint": "/internal/menu/nuke-modqueue"
+      },
+      {
+        "label": "Modqueue Nuke Panel (Beta)",
+        "description": "Scan and nuke the modqueue, and see past nukes",
+        "forUserType": "moderator",
+        "location": "subreddit",
+        "endpoint": "/internal/menu/open-panel"
       }
     ]
   },
   "forms": {
     "controlPanel": "/internal/form/scan-modqueue",
     "confirmNuke": "/internal/form/nuke-items"
+  },
+  "triggers": {
+    "onAppInstall": "/internal/triggers/app-install",
+    "onAppUpgrade": "/internal/triggers/app-upgrade"
   },
   "settings": {
     "global": {
@@ -41,8 +65,8 @@
     }
   },
   "scripts": {
-    "build": "npm run build:server",
-    "dev": "npm run watch:server"
+    "build": "npm run build",
+    "dev": "npm run watch"
   },
   "dev": {
     "subreddit": "Lil_SpazJoekp"

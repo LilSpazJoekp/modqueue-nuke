@@ -5,12 +5,15 @@
   "license": "BSD-3-Clause",
   "type": "module",
   "scripts": {
-    "build": "npm run build:server",
+    "build": "npm run build:client && npm run build:server",
+    "build:client": "esbuild src/client/inline.ts src/client/inline.html src/client/panel.ts src/client/panel.html --bundle --format=esm --target=es2022 --loader:.html=copy --loader:.svg=file --outdir=dist/client",
     "build:server": "esbuild src/server/index.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist/server/index.cjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "typecheck": "tsc --noEmit",
-    "watch:server": "npm run build:server -- --watch",
+    "typecheck": "tsc --noEmit && tsc --noEmit --project src/client",
+    "watch": "npm run watch:client & npm run watch:server",
+    "watch:client": "npm run build:client -- --watch=forever",
+    "watch:server": "npm run build:server -- --watch=forever",
     "playtest": "devvit playtest",
     "bump-major": "devvit upload --bump major",
     "bump-minor": "devvit upload --bump minor",
@@ -22,6 +25,7 @@
     "publish-prerelease": "npm run bump-prerelease && devvit publish --public"
   },
   "dependencies": {
+    "@devvit/analytics": "0.15.9",
     "@devvit/web": "0.15.9",
     "@hono/node-server": "^2.2.0",
     "devvit": "0.15.9",
@@ -29,6 +33,7 @@
   },
   "devDependencies": {
     "@devvit/tsconfig": "0.15.9",
+    "@types/node": "^22.20.8",
     "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "typescript": "7.1.2",

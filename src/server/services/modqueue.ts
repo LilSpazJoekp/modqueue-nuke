@@ -1,7 +1,9 @@
 import {reddit} from "@devvit/web/server";
 import type {Comment, Listing, Post} from "@devvit/web/server";
 
-import type {ByNukeAction, ControlPanelValues, ItemTypeFilter, RedditItem, ScanResult} from "../types.js";
+import type {
+    ByNukeAction, ControlPanelValues, ItemType, ItemTypeFilter, RedditItem, RedditItemId, ScanResult,
+} from "../types.js";
 import {isPostItem} from "../utils/items.js";
 import {logDuration} from "../utils/timing.js";
 import {getSkipReason} from "./skipReason.js";
@@ -27,6 +29,15 @@ export async function scanModqueue(
         values.ignoreModerator ? getModeratorNames(subredditName) : [],
         getModqueueItems(subredditName, itemType, values.scanLimit, signal),
     ]);
+    return {checkedCount: items.length, stoppedEarly, matches: sortItems(items, values, moderators)};
+}
+
+/** Sorts items by what a nuke with the given values would do to them. */
+export function sortItems(
+    items: RedditItem[],
+    values: ControlPanelValues,
+    moderators: string[],
+): ByNukeAction<RedditItem[]> {
     const matches: ByNukeAction<RedditItem[]> = {Remove: [], Approve: [], IgnoreReports: []};
     const handlePreviouslyApproved = values.ignorePreviouslyApproved
         || values.reapprovePreviouslyApproved
@@ -50,10 +61,10 @@ export async function scanModqueue(
         }
         matches.Remove.push(item);
     }
-    return {checkedCount: items.length, stoppedEarly, matches};
+    return matches;
 }
 
-async function getModeratorNames(subredditName: string) {
+export async function getModeratorNames(subredditName: string) {
     const moderators = await logDuration(
         "Loading moderators",
         () => reddit.getModerators({subredditName}).all(),
@@ -95,6 +106,18 @@ async function loadItems(listing: Listing<Comment> | Listing<Post>, signal: Abor
         await Promise.race([listing.get(listing.children.length + 1), aborted]);
     }
     return {items: listing.children.slice(0, listing.limit), stoppedEarly: hasMore()};
+}
+
+/** Loads the page of the modqueue after the given item, or the first page. */
+export async function loadModqueuePage(subredditName: string, type: ItemType, after?: RedditItemId) {
+    const options = {subreddit: subredditName, ...(after ? {after} : {})};
+    const listing: Listing<Comment> | Listing<Post> = type === "post"
+        ? reddit.getModQueue({type, ...options})
+        : reddit.getModQueue({type, ...options});
+    // A listing given `after` requests the same page every time, so it can't be used to load more than one.
+    await listing[Symbol.asyncIterator]().next();
+    const items: RedditItem[] = listing.children;
+    return {items, hasMore: items.length > 0 && listing.hasMore};
 }
 
 function logSkip(item: RedditItem, reason: string) {

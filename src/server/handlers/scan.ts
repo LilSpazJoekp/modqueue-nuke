@@ -3,13 +3,15 @@ import type {UiResponse} from "@devvit/web/shared";
 
 import {CONFIRM_NUKE_FORM, SCAN_TIME_LIMIT_IN_MILLISECONDS} from "../constants.js";
 import {confirmNukeForm} from "../services/forms.js";
+import {toMatches} from "../services/matches.js";
 import {buildConfirmMessage} from "../services/messages.js";
 import {scanModqueue} from "../services/modqueue.js";
 import {canNuke} from "../services/permissions.js";
-import {storeMatches} from "../services/storedMatches.js";
+import {storeScan} from "../services/storedMatches.js";
 import type {ControlPanelValues} from "../types.js";
 import {toast} from "../utils/responses.js";
 import {logDuration} from "../utils/timing.js";
+import {getApprovalError} from "../utils/values.js";
 
 const NOT_PERMITTED_MESSAGE =
     "You do not have the necessary permissions to nuke the modqueue! You must have at least 'posts' permissions.";
@@ -23,6 +25,11 @@ export async function handleScanForm(values: ControlPanelValues): Promise<UiResp
     const itemType = values.itemType?.[0];
     if (itemType === undefined) {
         return toast("You must select a type of item to nuke");
+    }
+    // The form can't turn one of its toggles off when the other is turned on, like the panel does.
+    const approvalError = getApprovalError(values);
+    if (approvalError) {
+        return toast(approvalError);
     }
 
     const scanStopper = new AbortController();
@@ -47,7 +54,7 @@ export async function handleScanForm(values: ControlPanelValues): Promise<UiResp
             return toast(`${checkedMessage}. No items found to nuke`);
         }
 
-        await storeMatches(userId, matches);
+        await storeScan(userId, {checkedCount, matches: toMatches(matches), values});
         return {
             showToast: checkedMessage,
             showForm: {
